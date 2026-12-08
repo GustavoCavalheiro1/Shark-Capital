@@ -67,7 +67,13 @@ with abas[0]:
                                textposition="top center", line=dict(color=VERDE, width=3),
                                marker=dict(size=11, color=COBRE)))
     fig.update_layout(title="Evolução da nota", yaxis=dict(range=[6.5, 9.5]))
-    st.plotly_chart(estilo(fig, 320), width="stretch")
+    rk = go.Figure(go.Scatter(x=["Mês 1", "Mês 2", "Mês 3"], y=[3, 5, 8], mode="lines+markers+text",
+                              text=["3º", "5º", "8º"], textposition="bottom center",
+                              line=dict(color=COBRE, width=3), marker=dict(size=14, color=VERDE)))
+    rk.update_layout(title="Posição no ranking (1º no topo)", yaxis=dict(autorange="reversed", range=[10, 1], dtick=1))
+    g1, g2 = st.columns(2)
+    g1.plotly_chart(estilo(fig, 340), width="stretch")
+    g2.plotly_chart(estilo(rk, 340), width="stretch")
     st.info("O grupo foi desclassificado após o 3º mês e não avançou à etapa final. "
             "Notas e posições seguem a devolutiva da organização, sem reinterpretação.")
 
@@ -98,6 +104,17 @@ with abas[1]:
         "Leitura": ["Fluxo continua entrando; ganham bolsa, NTN-B e juros curtos; perdem dólar e posição tomada.",
                     "Dívida volta ao centro do debate e a curva abre na ponta longa; a carteira carrega mais proteção.",
                     "Bolsa BR, BDRs e S&P perdem juntos; dólar protege, mas o Treasury pode perder valor."]})
+    d_c, t_c = st.columns([1, 1.4])
+    ro = go.Figure(go.Pie(labels=cen["Cenário"], values=[35, 45, 20], hole=.55, sort=False,
+                          marker=dict(colors=[VERDE2, COBRE, VERDE], line=dict(color="white", width=2)),
+                          textinfo="label+percent", textfont_size=13, showlegend=False))
+    ro.update_layout(title="Probabilidades da carta", height=340, margin=dict(l=10, r=10, t=50, b=10))
+    d_c.plotly_chart(ro, width="stretch")
+    ant = go.Figure()
+    ant.add_bar(x=["Cede", "Sobe", "Juro EUA"], y=[45, 40, 15], name="Antes", marker_color=AREIA)
+    ant.add_bar(x=["Cede", "Sobe", "Juro EUA"], y=[35, 45, 20], name="Carta de set/2026", marker_color=VERDE)
+    ant.update_layout(title="Mudança de probabilidade (%)", barmode="group")
+    t_c.plotly_chart(estilo(ant, 340), width="stretch")
     st.dataframe(cen, hide_index=True, width="stretch")
     st.caption("Probabilidades são premissas da carta de setembro de 2026, não estimativas atualizadas.")
 
@@ -115,6 +132,35 @@ with abas[2]:
 - **Internacional (40%):** dólar 15%, Treasury 10Y 7%, S&P 500 futuro 7% e BDRs 11%.
 """)
         st.caption("A soma supera 100% por causa das exposições via derivativos.")
+    ids = [("Renda fixa Brasil", "NTN-B 2031", 20), ("Renda fixa Brasil", "DI1F27 (aplicado)", 20),
+           ("Renda fixa Brasil", "DI1F31 (tomado)", 15),
+           ("Renda variável Brasil", "EQTL3", 3), ("Renda variável Brasil", "TAEE11", 3),
+           ("Renda variável Brasil", "PETR4", 3), ("Renda variável Brasil", "VBBR3", 2),
+           ("Renda variável Brasil", "SUZB3", 3), ("Renda variável Brasil", "ITUB4", 3),
+           ("Renda variável Brasil", "WEGE3", 3),
+           ("Internacional", "Dólar", 15), ("Internacional", "Treasury 10Y", 7), ("Internacional", "S&P 500 fut.", 7),
+           ("Internacional", "JPMC34", 4), ("Internacional", "MSFT34", 3), ("Internacional", "BERK34", 2),
+           ("Internacional", "VISA34", 2)]
+    blocos = {"Renda fixa Brasil": 55, "Renda variável Brasil": 20, "Internacional": 40}
+    sb = go.Figure(go.Sunburst(
+        labels=list(blocos) + [i[1] for i in ids], parents=[""] * 3 + [i[0] for i in ids],
+        values=[None] * 3 + [i[2] for i in ids], branchvalues="remainder", insidetextorientation="radial",
+        marker=dict(colors=[VERDE, COBRE, VERDE2] + [VERDE] * 3 + [COBRE] * 7 + [VERDE2] * 7)))
+    sb.update_layout(title="Mapa da carteira (% do PL; dados da 3ª entrega)", height=520,
+                     margin=dict(l=10, r=10, t=50, b=10))
+    gv = go.Figure(go.Indicator(mode="gauge+number", value=0.81, number=dict(suffix="%", valueformat=".2f"),
+                                title=dict(text="VaR diário 99% × limite de 3,00%"),
+                                gauge=dict(axis=dict(range=[0, 3]), bar=dict(color=VERDE),
+                                           steps=[dict(range=[0, 1.5], color="#E3EDE5"),
+                                                  dict(range=[1.5, 2.4], color=AREIA),
+                                                  dict(range=[2.4, 3], color="#E8B4B4")],
+                                           threshold=dict(line=dict(color=ROSA, width=4), value=3))))
+    gv.update_layout(height=300, margin=dict(l=30, r=30, t=60, b=10))
+    sb_c, gv_c = st.columns([1.4, 1])
+    sb_c.plotly_chart(sb, width="stretch")
+    gv_c.plotly_chart(gv, width="stretch")
+    st.caption("Soma da carteira: 115% (renda fixa 55% + ações 20% + internacional 40%). DI1F31 tomado entra como "
+               "exposição absoluta; o sinal está no texto.")
     st.subheader("Decisões da 2ª entrega")
     d1, d2 = st.columns(2)
     d1.metric("Treasury 10Y", "7%", "-3 p.p. (de 10%)", delta_color="off")
@@ -142,6 +188,15 @@ with abas[3]:
               "FUT ISP": -.12, "MSFT34": .11, "JPMC34": .29, "BERK34": .27, "VISA34": .27, "CAIXA": .73}
     st.plotly_chart(barras(list(ativos), list(ativos.values()), "Retorno nominal por ativo (17/08 a 04/09/2026)",
                            "{:.2f}%", horizontal=False, h=420), width="stretch")
+    wf = go.Figure(go.Waterfall(x=list(ativos) + ["Soma"], y=list(ativos.values()) + [0],
+                                measure=["relative"] * len(ativos) + ["total"],
+                                increasing=dict(marker_color=VERDE), decreasing=dict(marker_color=ROSA),
+                                totals=dict(marker_color=COBRE), connector=dict(line=dict(color=CINZA)),
+                                text=[f"{v:+.2f}%" for v in ativos.values()] + [f"{sum(ativos.values()):.2f}%"],
+                                textposition="outside"))
+    wf.update_layout(title="Cascata: contribuição acumulada dos ativos listados (soma aritmética, % nominal)")
+    wf.update_xaxes(tickangle=-45)
+    st.plotly_chart(estilo(wf, 460), width="stretch")
     grupos = {"S&P + BDR": 57.2, "IPCA + PRÉ": 56.6, "MOEDAS": 40.5, "IBOV + IBX100": 39.3, "TREASURY": -4.2}
     st.plotly_chart(barras(list(grupos), list(grupos.values()), "Alfa por grupo (% do CDI, 17/08 a 04/09/2026)",
                            "{:.1f}%", h=330), width="stretch")
@@ -157,6 +212,12 @@ with abas[4]:
             "Integração de IA": 3}
     st.plotly_chart(barras(list(crit), list(crit.values()), "Nota por critério (escala 1–5)", "{:.0f}", h=380),
                     width="stretch")
+    rd = go.Figure(go.Scatterpolar(r=list(crit.values()) + [list(crit.values())[0]],
+                                   theta=list(crit) + [list(crit)[0]], fill="toself",
+                                   line=dict(color=VERDE), fillcolor="rgba(42,74,54,.25)", name="Shark Capital"))
+    rd.update_layout(title="Radar dos critérios (1 a 5)", polar=dict(radialaxis=dict(range=[0, 5], dtick=1)),
+                     height=420, margin=dict(l=60, r=60, t=60, b=30), showlegend=False)
+    st.plotly_chart(rd, width="stretch")
     st.markdown("""
 - Custo elevado da dívida e pressão do cenário macro sobre os produtores, central para a BrasilAgro como operadora de fazendas.
 - Mais revisão e ensaio para uma apresentação fluida e organizada.
@@ -193,6 +254,18 @@ with abas[5]:
     fig.add_bar(x=fy, y=serie.loc["Resultado líquido"], name="Resultado líquido", marker_color=VERDE)
     fig.update_layout(title="A venda de terra deixou de sustentar o resultado (R$ mi)", barmode="group")
     st.plotly_chart(estilo(fig, 360), width="stretch")
+    liq = serie.loc["Dívida bruta"] - serie.loc["Caixa e aplicações"]
+    dv = go.Figure()
+    dv.add_bar(x=fy, y=serie.loc["Dívida bruta"], name="Dívida bruta", marker_color=VERDE)
+    dv.add_bar(x=fy, y=serie.loc["Caixa e aplicações"], name="Caixa e aplicações", marker_color=AREIA)
+    dv.add_trace(go.Scatter(x=fy, y=liq, name="Dívida bruta − caixa", mode="lines+markers+text",
+                            text=[f"{v:,.0f}" for v in liq], textposition="top center",
+                            line=dict(color=COBRE, width=3)))
+    dv.add_trace(go.Scatter(x=fy, y=serie.loc["EBIT"], name="EBIT", mode="lines+markers",
+                            line=dict(color=ROSA, width=2, dash="dot")))
+    dv.update_layout(title="Alavancagem: dívida, caixa e EBIT (R$ mi)", barmode="group",
+                     legend=dict(orientation="h", y=-0.15))
+    st.plotly_chart(estilo(dv, 400), width="stretch")
     st.dataframe(serie.style.format("{:,.1f}"), width="stretch")
     st.caption("FY23 da DFP de 30/06/2023; FY24–FY26 do modelo DFP/SOTP do relatório. Dívida líquida simples/EBITDA "
                "ajustado de 8,3× em FY26 (estimativa do relatório). Data-base 02/11/2026; material de uso interno.")
