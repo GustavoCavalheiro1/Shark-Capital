@@ -100,10 +100,8 @@ Leitura: o resultado deixou de ser sustentado pela venda de terras, e a dívida 
 - A série FY24–FY26 da BrasilAgro vem de modelo interno; comparabilidade de algumas métricas deve ser confirmada na fonte.
 
 ## 9. Aplicação (Streamlit)
-Requer Python 3.10 ou superior.
+Requer Python 3.10 ou superior. Execute os comandos na pasta raiz deste repositório.
 ```bash
-git clone https://github.com/GustavoCavalheiro1/Shark-Capital.git
-cd Shark-Capital
 python -m venv .venv
 source .venv/bin/activate        # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
